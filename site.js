@@ -1,0 +1,370 @@
+const practice = document.querySelector('.practice');
+const passage = document.querySelector('#passage');
+const source = document.querySelector('.source');
+const next = document.querySelector('#next');
+const restart = document.querySelector('#restart');
+const results = document.querySelector('#results');
+const hint = document.querySelector('#input-hint');
+const focusOverlay = document.querySelector('.focus-overlay');
+const controls = Array.from(document.querySelectorAll('.settings select'));
+const themePicker = document.querySelector('.theme-picker');
+const themeButtons = Array.from(themePicker.querySelectorAll('[data-theme]'));
+const motionPicker = document.querySelector('.motion-picker');
+const motionButtons = Array.from(motionPicker.querySelectorAll('[data-effect]'));
+const motionDemo = motionPicker.querySelector('.motion-demo');
+const motionHelp = motionPicker.querySelector('.motion-help');
+const motionDescriptions = {
+  none: '只显示光标，当前字母保持原大小。',
+  inline: '当前字母在原位略向上放大，视线留在拼音行。',
+  bubble: '当前字母在上方的气泡里放大，方便快速定位。',
+  window: '上方同时显示当前字母和相邻字母，方便看清音节内的位置。',
+};
+const options = { theme: 'charcoal', length: 'medium', font: 'song', size: 'medium', motion: 'none' };
+try {
+  const saved = JSON.parse(localStorage.getItem('keyinword:settings')) ?? {};
+  for (const control of controls) {
+    if (Array.from(control.options).some(option => option.value === saved[control.id])) {
+      options[control.id] = saved[control.id];
+    }
+  }
+  if (themeButtons.some(button => button.dataset.theme === saved.theme)) options.theme = saved.theme;
+} catch {
+  // Defaults also work when browser storage is unavailable.
+}
+const touchOnly = matchMedia('(any-pointer: coarse) and (not (any-pointer: fine))');
+const sessionScores = new Map();
+const format = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 });
+const signed = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+let question;
+let round;
+let letters;
+let caretRow;
+let motionLetter;
+const motionPreview = document.createElement('span');
+motionPreview.className = 'motion-preview';
+motionPreview.setAttribute('aria-hidden', 'true');
+const caret = document.createElement('span');
+caret.className = 'caret';
+caret.setAttribute('aria-hidden', 'true');
+
+function updateMotion(letter) {
+  const active = letter?.classList.contains('key') ? letter : undefined;
+  if (motionLetter === active) return;
+  motionLetter?.classList.remove('motion-current');
+  motionPreview.remove();
+  motionLetter = active;
+  if (!active || options.motion === 'none') return;
+  active.classList.add('motion-current');
+  if (options.motion === 'inline') return;
+
+  motionPreview.textContent = active.firstChild.textContent;
+  if (options.motion === 'window') {
+    for (const [neighbor, before] of [[active.previousElementSibling, true], [active.nextElementSibling, false]]) {
+      if (!neighbor) continue;
+      const preview = document.createElement('span');
+      preview.className = 'neighbor';
+      if (neighbor.classList.contains('correct')) preview.classList.add('correct');
+      if (neighbor.classList.contains('error')) preview.classList.add('error');
+      preview.textContent = neighbor.firstChild.textContent;
+      if (before) motionPreview.prepend(preview);
+      else motionPreview.append(preview);
+    }
+  }
+  active.append(motionPreview);
+}
+
+function moveCaret(animate = false, follow = false) {
+  const letter = letters[round.typed.length];
+  updateMotion(letter);
+  caret.hidden = !letter;
+  if (!letter) return;
+
+  const bounds = letter.getBoundingClientRect();
+  const origin = passage.getBoundingClientRect();
+  const row = bounds.top - origin.top;
+  caret.classList.toggle('slide', animate && row === caretRow);
+  caret.style.transform = 'translate(' + (bounds.left - origin.left - 3) + 'px, ' + (row + 1) + 'px)';
+  caretRow = row;
+  if (follow && (bounds.top < 12 || bounds.bottom > window.innerHeight - 12)) {
+    letter.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function openQuestion(item) {
+  question = item;
+  const syllables = item.pinyin.split(' ');
+  const toned = item.tones.split(' ');
+  const target = [];
+  letters = [];
+  passage.replaceChildren();
+  let index = 0;
+  let punctuationCount = 0;
+
+  for (const character of item.text) {
+    if (!/\p{Script=Han}/u.test(character)) {
+      const punctuation = document.createElement('span');
+      punctuation.className = 'punct';
+      punctuation.textContent = character;
+      const reference = document.createElement('span');
+      reference.className = 'punct-reference';
+      reference.setAttribute('aria-hidden', 'true');
+      const glyph = document.createElement('span');
+      glyph.textContent = character;
+      reference.append(glyph);
+      punctuation.style.setProperty('--punct-index', punctuationCount);
+      reference.style.setProperty('--punct-index', punctuationCount);
+      punctuationCount += 1;
+      const pair = passage.lastElementChild;
+      pair.classList.add('with-punct');
+      pair.style.setProperty('--punct-count', punctuationCount);
+      pair.append(punctuation, reference);
+      letters.push(punctuation);
+      target.push(normalizeKey(character));
+      continue;
+    }
+    const pair = document.createElement('span');
+    punctuationCount = 0;
+    const pinyin = document.createElement('span');
+    const hanzi = document.createElement('span');
+    const glyph = document.createElement('span');
+    pair.className = 'pair';
+    hanzi.className = 'han';
+    glyph.className = 'glyph';
+    glyph.textContent = character;
+    hanzi.append(glyph);
+    target.push(...syllables[index]);
+    for (const value of toned[index++]) {
+      const letter = document.createElement('span');
+      letter.className = 'key';
+      const display = document.createElement('span');
+      display.className = 'key-glyph';
+      display.textContent = value;
+      letter.append(display);
+      pinyin.append(letter);
+      letters.push(letter);
+    }
+    pair.append(pinyin, hanzi);
+    passage.append(pair);
+  }
+
+  round = new Round(target.join(''));
+  source.textContent = item.source;
+  results.hidden = true;
+  hint.textContent = '';
+  passage.append(caret);
+  moveCaret();
+  if (!touchOnly.matches) practice.focus({ preventScroll: true });
+  practice.scrollIntoView({ block: 'nearest' });
+}
+
+function showScore() {
+  const result = round.result;
+  const key = 'keyinword:punctuation:' + question.id + ':' + question.version;
+  let previous = sessionScores.get(key);
+  try {
+    previous ??= JSON.parse(localStorage.getItem(key));
+    localStorage.setItem(key, JSON.stringify(result));
+  } catch {
+    // The current session can still compare scores when storage is unavailable.
+  }
+  sessionScores.set(key, result);
+  const stats = {
+    speed: format.format(result.speed),
+    accuracy: format.format(result.accuracy) + '%',
+    seconds: format.format(result.seconds),
+    correct: result.correct,
+    hanzi: question.pinyin.split(' ').length,
+  };
+  for (const [name, value] of Object.entries(stats)) {
+    results.querySelector('[data-score="' + name + '"]').textContent = value;
+  }
+  results.querySelector('.comparison').textContent = previous
+    ? '较上次本题：速度 ' + signed.format(result.speed - previous.speed) +
+      ' 字母/分钟，准确率 ' + signed.format(result.accuracy - previous.accuracy) + ' 个百分点'
+    : '首次完成本题';
+  results.hidden = false;
+  results.scrollIntoView({ block: 'nearest' });
+}
+
+function paintPosition(index) {
+  const letter = letters[index];
+  if (!letter) return;
+  const syllable = letter.parentElement;
+  const typed = round.typed[index];
+  letter.classList.toggle('correct', typed === round.target[index]);
+  letter.classList.toggle('error', typed !== undefined && typed !== round.target[index]);
+
+  if (letter.classList.contains('punct')) return;
+  const pair = syllable.parentElement;
+  if (syllable.querySelector('.error')) {
+    pair.dataset.state = 'error';
+  } else if (syllable.querySelectorAll('.correct').length === syllable.childElementCount) {
+    pair.dataset.state = 'complete';
+  } else {
+    delete pair.dataset.state;
+  }
+}
+
+practice.addEventListener('keydown', event => {
+  if (touchOnly.matches || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.isComposing || event.key === 'Process' || event.keyCode === 229) {
+    hint.textContent = '请切换到英文输入。';
+    return;
+  }
+  const index = round.typed.length;
+  if (event.key === 'Backspace') {
+    event.preventDefault();
+    if (round.result || !index) return;
+    round.backspace();
+    paintPosition(index);
+    paintPosition(index - 1);
+  } else if (normalizeKey(event.key) !== null) {
+    event.preventDefault();
+    if (event.repeat || !round.type(event.key)) return;
+    hint.textContent = '';
+    paintPosition(index);
+    paintPosition(index + 1);
+  } else {
+    if (event.key === ' ') event.preventDefault();
+    return;
+  }
+
+  moveCaret(true, true);
+  if (round.result) showScore();
+});
+
+practice.addEventListener('compositionstart', () => {
+  hint.textContent = '请切换到英文输入。';
+});
+for (const name of ['copy', 'cut', 'paste', 'drop']) {
+  practice.addEventListener(name, event => event.preventDefault());
+}
+function updateFocusOverlay() {
+  focusOverlay.hidden = touchOnly.matches || document.activeElement === practice;
+}
+
+practice.addEventListener('focus', updateFocusOverlay);
+practice.addEventListener('blur', updateFocusOverlay);
+practice.addEventListener('click', () => practice.focus({ preventScroll: true }));
+document.addEventListener('pointerdown', event => {
+  if (!practice.contains(event.target)) practice.blur();
+});
+touchOnly.addEventListener('change', updateFocusOverlay);
+next.addEventListener('click', () => openQuestion(pickNext(question, options.length)));
+restart.addEventListener('click', () => openQuestion(question));
+window.addEventListener('resize', () => moveCaret());
+
+function applySettings() {
+  for (const key of ['theme', 'font', 'size', 'motion']) document.documentElement.dataset[key] = options[key];
+  for (const control of controls) control.value = options[control.id];
+  for (const button of themeButtons) {
+    const selected = button.dataset.theme === options.theme;
+    button.setAttribute('aria-pressed', selected);
+    if (selected) document.querySelector('#theme-name').textContent = button.textContent.trim();
+  }
+  for (const button of motionButtons) {
+    const selected = button.dataset.effect === options.motion;
+    button.setAttribute('aria-pressed', selected);
+    if (selected) {
+      motionPicker.querySelector('#motion-name').textContent = button.lastChild.textContent;
+    }
+  }
+}
+
+function showMotionDemo(effect) {
+  motionHelp.hidden = false;
+  motionHelp.querySelector('p').textContent = motionDescriptions[effect];
+  motionDemo.dataset.motion = effect;
+  motionDemo.innerHTML = '<span class="pair"><span class="correct">chē</span><span class="han">车</span></span>' +
+    '<span class="pair"><span><span class="correct">z</span><span class="key demo-active motion-current">' +
+    '<span class="key-glyph">ǎ</span></span>o</span><span class="han">早</span></span>' +
+    '<span class="pair"><span>yǒu</span><span class="han">有</span></span>';
+  if (effect === 'bubble' || effect === 'window') {
+    const example = document.createElement('span');
+    example.className = 'motion-preview';
+    if (effect === 'window') example.innerHTML = '<span class="neighbor correct">z</span>ǎ<span class="neighbor">o</span>';
+    else example.textContent = 'ǎ';
+    motionDemo.querySelector('.demo-active').append(example);
+  }
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem('keyinword:settings', JSON.stringify(options));
+  } catch {
+    // Changes still apply for the current visit.
+  }
+}
+
+for (const control of controls) {
+  control.addEventListener('change', () => {
+    options[control.id] = control.value;
+    applySettings();
+    saveSettings();
+    if (control.id === 'length') openQuestion(pickNext(question, options.length));
+    else {
+      if (control.id === 'motion') updateMotion(undefined);
+      moveCaret();
+    }
+  });
+}
+for (const button of themeButtons) {
+  button.addEventListener('click', () => {
+    options.theme = button.dataset.theme;
+    applySettings();
+    saveSettings();
+    themePicker.open = false;
+    themePicker.querySelector('summary').focus();
+  });
+}
+for (const button of motionButtons) {
+  const effect = button.dataset.effect;
+  button.addEventListener('pointerenter', () => showMotionDemo(effect));
+  button.addEventListener('pointerleave', () => { motionHelp.hidden = true; });
+  button.addEventListener('focus', () => {
+    if (button.matches(':focus-visible')) showMotionDemo(effect);
+  });
+  button.addEventListener('blur', () => { motionHelp.hidden = true; });
+  button.addEventListener('click', () => {
+    const control = document.querySelector('#motion');
+    control.value = effect;
+    control.dispatchEvent(new Event('change'));
+    motionHelp.hidden = true;
+    motionPicker.open = false;
+    motionPicker.querySelector('summary').focus();
+  });
+}
+function positionMotionMenu() {
+  if (!motionPicker.open) return;
+  const menu = motionPicker.querySelector('.motion-menu');
+  menu.style.removeProperty('--motion-menu-shift');
+  const bounds = menu.getBoundingClientRect();
+  const previewWidth = parseFloat(getComputedStyle(motionHelp).width);
+  const overflow = bounds.right + previewWidth + 14 - document.documentElement.clientWidth;
+  const shift = Math.max(0, Math.min(bounds.left - 8, overflow));
+  menu.style.setProperty('--motion-menu-shift', shift + 'px');
+}
+
+motionPicker.addEventListener('toggle', () => {
+  if (motionPicker.open) positionMotionMenu();
+  else motionHelp.hidden = true;
+});
+window.addEventListener('resize', positionMotionMenu);
+document.addEventListener('pointerdown', event => {
+  if (!themePicker.contains(event.target)) themePicker.open = false;
+  if (!motionPicker.contains(event.target)) motionPicker.open = false;
+});
+motionPicker.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !motionPicker.open) return;
+  motionPicker.open = false;
+  motionPicker.querySelector('summary').focus();
+});
+themePicker.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !themePicker.open) return;
+  themePicker.open = false;
+  themePicker.querySelector('summary').focus();
+});
+
+applySettings();
+openQuestion(pickNext(undefined, options.length));
+updateFocusOverlay();

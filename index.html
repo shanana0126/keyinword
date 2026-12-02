@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>keyinword · 拼音练习</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    color-scheme: dark;
+    caret-color: transparent;
+    cursor: default;
+    --bg: #27292d; --panel: #323438; --accent: #e7bd59; --fg: #e4e6ea;
+    --muted: #aeb1b7; --waiting: #81858d; --han-waiting: #797d85;
+    --mono-font: Consolas, monospace;
+    --han-font: SimSun, "Microsoft YaHei", sans-serif;
+    --han-size: 28px; --pinyin-size: 20px;
+  }
+  :root[data-theme="pine"] { --bg: #172824; --panel: #233a33; --accent: #a5d8ab; --fg: #e3eee6; --muted: #b7cdbf; --waiting: #91aa9a; --han-waiting: #849f90; }
+  :root[data-theme="indigo"] { --bg: #20243b; --panel: #2b314c; --accent: #b8bcff; --fg: #e7e9f8; --muted: #c0c5db; --waiting: #a0a7c3; --han-waiting: #9099b6; }
+  :root[data-theme="tea"] { --bg: #332822; --panel: #42332a; --accent: #ffc59c; --fg: #f6e7df; --muted: #d4bcb0; --waiting: #b79d8f; --han-waiting: #a68e83; }
+  [data-font="song"] { --han-font: SimSun, "Microsoft YaHei", sans-serif; }
+  [data-font="hei"] { --han-font: SimHei, "Microsoft YaHei", sans-serif; }
+  [data-font="kai"] { --han-font: KaiTi, SimSun, serif; }
+  [data-font="fangsong"] { --han-font: FangSong, STFangsong, SimSun, serif; }
+  [data-font="xingkai"] { --han-font: STXingkai, "华文行楷", KaiTi, serif; }
+  :root[data-size="small"] { --han-size: 23px; --pinyin-size: 17px; }
+  :root[data-size="large"] { --han-size: 34px; --pinyin-size: 24px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px "Microsoft YaHei", sans-serif; }
+  main { width: min(1060px, calc(100% - 48px)); margin: 44px auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand {
+    position: relative;
+    width: min(168px, 48%);
+    margin: 0;
+  }
+  .brand img { display: block; width: 100%; height: auto; }
+  .brand .brand-tint { display: var(--logo-tint-display, block); position: absolute; inset: 0; filter: url(#logo-tint); pointer-events: none; }
+  :root:not([data-theme]), :root[data-theme="charcoal"] { --logo-tint-display: none; }
+  .logo-filters { position: absolute; width: 0; height: 0; pointer-events: none; }
+  #logo-tint feFlood { flood-color: var(--accent); }
+  .settings { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; width: 100%; margin-top: clamp(36px, 9vh, 86px); }
+  .setting { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
+  .settings select, .theme-picker summary {
+    border: 1px solid #777b82; border-radius: 6px; padding: 6px 8px;
+    color: var(--fg); background: var(--panel); font: inherit; cursor: pointer;
+  }
+  .settings :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .theme-picker { position: relative; }
+  .theme-picker summary { display: flex; align-items: center; gap: 5px; list-style: none; }
+  .theme-picker summary::after { content: "▾"; }
+  .theme-picker summary::-webkit-details-marker { display: none; }
+  .theme-list { position: absolute; z-index: 3; top: calc(100% + 5px); inset-inline-start: 0; min-width: 100%; padding: 4px; border: 1px solid #777b82; border-radius: 6px; background: var(--panel); }
+  .theme-list button { display: flex; align-items: center; gap: 5px; width: 100%; white-space: nowrap; border: 0; padding: 6px; text-align: left; }
+  .theme-list button[aria-pressed="true"] { color: var(--accent); }
+  .theme-list button:hover { background: var(--bg); }
+  .motion-picker { position: relative; }
+  .motion-picker summary { display: flex; align-items: center; gap: 6px; list-style: none; padding: 6px 8px; border: 1px solid #777b82; border-radius: 6px; color: var(--fg); background: var(--panel); cursor: pointer; }
+  .motion-picker summary::after { content: "▾"; }
+  .motion-picker summary::-webkit-details-marker { display: none; }
+  .motion-menu {
+    position: absolute; z-index: 4; inset-block-start: calc(100% + 5px); inset-inline-end: var(--motion-menu-shift, 0px);
+    width: max-content; min-width: 100%; padding: 5px;
+    border: 1px solid #777b82; border-radius: 8px; background: var(--panel); color: var(--fg);
+  }
+  .motion-menu button { display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 7px; width: 100%; border: 0; padding: 7px 8px; text-align: left; }
+  .motion-menu button:hover, .motion-menu button:focus-visible { background: var(--bg); }
+  .motion-menu button[aria-pressed="true"] { color: var(--accent); }
+  .motion-icon { display: grid; place-items: center; width: 22px; height: 20px; color: var(--accent); font: 15px/1 var(--mono-font); }
+  .motion-help { position: absolute; inset-block-start: 0; inset-inline-start: calc(100% + 6px); width: 240px; padding: 8px 10px; border: 1px solid #777b82; border-radius: 6px; background: var(--bg); color: var(--muted); pointer-events: none; }
+  .motion-help p { margin: 0 0 7px; }
+  .motion-demo { display: flex; align-items: end; gap: .65ch; padding-block-start: 30px; font: 16px/1.4 var(--mono-font); color: var(--waiting); }
+  .motion-demo .han { width: auto; font-size: 19px; }
+  .motion-demo .pair { min-inline-size: 19px; }
+  .demo-active::before { content: ""; position: absolute; inset: .12em auto auto -2px; height: 1em; border-inline-start: 2px solid var(--accent); }
+  @media (max-width: 460px) {
+    .setting:has(.motion-picker) { flex-wrap: wrap; }
+    .motion-menu { position: static; margin-top: 5px; }
+    .motion-help { position: static; width: min(240px, calc(100vw - 76px)); margin-top: 4px; }
+  }
+  .swatch { width: 12px; height: 12px; border: 1px solid #8c8e95; border-radius: 50%; flex: none; }
+  .swatch-bg { background: var(--sample-bg, var(--bg)); }
+  .swatch-accent { background: var(--sample-accent, var(--accent)); }
+  .practice { position: relative; margin-top: 14px; padding: 30px clamp(16px, 4vw, 44px) 22px; background: var(--panel); border-radius: 12px; }
+  :root:is([data-motion="bubble"], [data-motion="window"]) .practice {
+    padding-block-start: calc(34px + 1.4 * var(--pinyin-size));
+  }
+  .text { position: relative; display: flex; flex-wrap: wrap; column-gap: 1ch; row-gap: 18px; color: var(--waiting); font: var(--pinyin-size)/1.4 var(--mono-font); }
+  .pair {
+    --punct-gap: .2ch;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    min-inline-size: var(--han-size);
+  }
+  .han {
+    position: relative;
+    width: 0;
+    display: flex;
+    justify-content: center;
+    color: var(--han-waiting);
+    font: var(--han-size)/1.3 var(--han-font);
+  }
+  .punct {
+    position: absolute;
+    inset-inline-start: calc(100% + var(--punct-gap) + var(--punct-index) * var(--han-size));
+    top: 0;
+    inline-size: var(--han-size);
+    text-align: center;
+    font: inherit;
+  }
+  .punct-reference {
+    position: absolute;
+    inset-inline-start: calc(100% + var(--punct-gap) + var(--punct-index) * var(--han-size));
+    bottom: 0;
+    inline-size: var(--han-size);
+    display: flex;
+    justify-content: center;
+    color: var(--han-waiting);
+  }
+  .punct-reference span { flex: none; font: var(--han-size)/1.3 var(--han-font); }
+  .glyph { position: relative; flex: none; }
+  .pair.with-punct { margin-inline-end: calc(var(--punct-count) * var(--han-size) + var(--punct-gap)); }
+  .caret { position: absolute; inset: 0 auto auto 0; height: 1em; border-left: 2px solid var(--accent); pointer-events: none; }
+  .caret.slide { transition: transform 65ms ease-out; }
+  .key { position: relative; display: inline-block; }
+  .key-glyph { display: inline-block; }
+  :is(:root[data-motion="inline"] .practice, .motion-demo[data-motion="inline"]) .motion-current .key-glyph { transform: scale(1.12, 1.23); transform-origin: center bottom; animation: key-grow 110ms ease-out; }
+  @keyframes key-grow { from { transform: scale(1); } }
+  .motion-preview { position: absolute; z-index: 1; inset-block-end: calc(100% + 3px); inset-inline-start: 50%; transform: translateX(-50%); background: var(--bg); color: inherit; line-height: 1; pointer-events: none; white-space: nowrap; animation: key-appear 100ms ease-out; }
+  :is(:root[data-motion="bubble"] .practice, .motion-demo[data-motion="bubble"]) .motion-preview { min-width: 1.05em; text-align: center; font-size: 1.4em; border: 1px solid #777b82; border-radius: 8px; }
+  :is(:root[data-motion="window"] .practice, .motion-demo[data-motion="window"]) .motion-preview { padding: 1px 5px; font-size: 1.25em; border-bottom: 1px solid var(--accent); }
+  .motion-preview .neighbor { font-size: .68em; }
+  @keyframes key-appear { from { opacity: .35; translate: 0 3px; } }
+  @media (prefers-reduced-motion: reduce) { .motion-preview, :is(:root[data-motion="inline"] .practice, .motion-demo[data-motion="inline"]) .motion-current .key-glyph { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .caret.slide { transition: none; } }
+  .error { color: #f07979; text-decoration: underline; }
+  .source, footer { color: var(--muted); }
+  .source { text-align: right; margin: 24px 0 0; }
+  footer { text-align: center; margin-top: 34px; }
+  kbd { font-family: var(--mono-font); padding: 3px 7px; border: 1px solid #666972; border-radius: 4px; }
+
+  .practice:focus { outline: none; }
+  .practice:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+  .correct { color: #fff; }
+  .pair[data-state="complete"] .han { color: var(--muted); }
+  .pair[data-state="error"] .han { color: #f07979; }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+  button { padding: 9px 15px; border: 1px solid #777b82; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .focus-overlay {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    border: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    color: #d7d9dd;
+    font: inherit;
+  }
+  .focus-overlay[hidden] { display: none; }
+  #next { order: 1; background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  #results { margin-top: 26px; border-top: 1px solid #555961; padding-top: 18px; }
+  #results h2 { margin: 0; font-size: 16px; }
+  .metrics { display: flex; flex-wrap: wrap; gap: 16px 30px; }
+  .metrics dt, .comparison { color: var(--muted); }
+  .metrics dd { margin: 4px 0 0; font: 24px var(--mono-font); }
+  .metrics .unit { font: 15px "Microsoft YaHei", sans-serif; }
+  .metrics .speed dd { color: var(--accent); }
+  #input-hint { margin: 0; color: var(--accent); }
+  #input-hint:not(:empty) { margin-top: 12px; }
+  .device-note { display: none; }
+  @media (any-pointer: coarse) and (not (any-pointer: fine)) {
+    .device-note { display: block; }
+    .actions, footer { display: none; }
+  }
+
+  .settings select + details summary, .settings .theme-picker summary, .settings .motion-picker summary {
+    display: flex; align-items: center; gap: 6px; list-style: none; border: 0;
+    padding: 6px 8px; background: transparent; color: var(--fg); font: inherit; cursor: pointer;
+  }
+  .settings summary::-webkit-details-marker { display: none; }
+  .settings summary::after {
+    content: ""; width: 5px; height: 5px; margin: -3px 2px 0 2px;
+    border: solid currentColor; border-width: 0 1px 1px 0; rotate: 45deg;
+  }
+  .settings details[open] summary::after { rotate: 225deg; margin-top: 2px; }
+  .settings details[open] summary, .settings summary:hover { color: var(--accent); }
+  .plain-picker { position: relative; }
+  .settings details :is(summary, button) {
+    user-select: none;
+    cursor: pointer;
+  }
+  .plain-picker [data-font] { font-family: var(--han-font); }
+  .settings .theme-list, .settings .motion-menu, .settings .motion-help {
+    border: 0; box-shadow: 0 5px 18px rgb(0 0 0 / 27%);
+  }
+  .settings .motion-help { width: 240px; }
+
+</style>
+<main>
+  <header>
+    <h1 class="brand">
+      <img src="website_logo_dark.png" width="2172" height="724" alt="keyinword">
+      <img class="brand-tint" src="website_logo_dark.png" width="2172" height="724" alt="" aria-hidden="true">
+    </h1>
+    <span>拼音练习</span>
+  </header>
+  <p class="device-note">请使用电脑键盘练习。</p>
+  <div class="settings" aria-label="练习设置" role="group">
+    <div class="setting">
+      <span id="theme-label">显示主题</span>
+      <details class="theme-picker">
+        <summary aria-labelledby="theme-label theme-name"><span class="swatch swatch-bg" aria-hidden="true"></span><span class="swatch swatch-accent" aria-hidden="true"></span><span id="theme-name">炭灰暖金</span></summary>
+        <div class="theme-list" aria-label="色样按背景色、强调色排列">
+          <button type="button" data-theme="charcoal" style="--sample-bg:#27292d;--sample-accent:#e7bd59"><span class="swatch swatch-bg" aria-hidden="true"></span><span class="swatch swatch-accent" aria-hidden="true"></span>炭灰暖金</button>
+          <button type="button" data-theme="pine" style="--sample-bg:#172824;--sample-accent:#a5d8ab"><span class="swatch swatch-bg" aria-hidden="true"></span><span class="swatch swatch-accent" aria-hidden="true"></span>松林晨雾</button>
+          <button type="button" data-theme="indigo" style="--sample-bg:#20243b;--sample-accent:#b8bcff"><span class="swatch swatch-bg" aria-hidden="true"></span><span class="swatch swatch-accent" aria-hidden="true"></span>靛蓝月光</button>
+          <button type="button" data-theme="tea" style="--sample-bg:#332822;--sample-accent:#ffc59c"><span class="swatch swatch-bg" aria-hidden="true"></span><span class="swatch swatch-accent" aria-hidden="true"></span>红茶余温</button>
+        </div>
+      </details>
+    </div>
+    <label class="setting">段落长度 <select id="length"><option value="short">短</option><option value="medium" selected>中</option><option value="long">长</option></select></label>
+    <label class="setting">字体 <select id="font"><option value="song">宋体</option><option value="hei">黑体</option><option value="kai">楷体</option><option value="fangsong">仿宋</option><option value="xingkai">行楷</option></select></label>
+    <label class="setting">字体大小 <select id="size"><option value="large">大</option><option value="medium" selected>中</option><option value="small">小</option></select></label>
+    <div class="setting">
+      <span id="motion-label">打字动画效果</span>
+      <select id="motion" hidden><option value="none">无</option><option value="inline">原位放大</option><option value="bubble">单字气泡</option><option value="window">局部放大窗</option></select>
+      <details class="motion-picker">
+        <summary aria-labelledby="motion-label motion-name"><span id="motion-name">无</span></summary>
+        <div class="motion-menu">
+          <div>
+            <button type="button" data-effect="none"><span class="motion-icon" aria-hidden="true">│</span>无</button>
+            <button type="button" data-effect="inline"><span class="motion-icon" aria-hidden="true">↑</span>原位放大</button>
+            <button type="button" data-effect="bubble"><span class="motion-icon" aria-hidden="true">◉</span>单字气泡</button>
+            <button type="button" data-effect="window"><span class="motion-icon" aria-hidden="true">⌗</span>局部放大窗</button>
+          </div>
+          <div class="motion-help" hidden><p></p><div class="motion-demo" aria-hidden="true"></div></div>
+        </div>
+      </details>
+    </div>
+  </div>
+  <section class="practice" tabindex="0" aria-label="拼音练习区">
+    <div class="text" id="passage"></div>
+    <p class="source"></p>
+    <p id="input-hint" role="status"></p>
+    <section id="results" aria-labelledby="score-title" aria-live="polite" hidden>
+      <h2 id="score-title">本轮成绩</h2>
+      <dl class="metrics">
+        <div class="speed"><dt>正确字母/分钟</dt><dd data-score="speed"></dd></div>
+        <div><dt>按键准确率</dt><dd data-score="accuracy"></dd></div>
+        <div><dt>用时</dt><dd><span data-score="seconds"></span> <span class="unit">秒</span></dd></div>
+        <div><dt>正确字母数</dt><dd data-score="correct"></dd></div>
+        <div><dt>练习汉字数</dt><dd data-score="hanzi"></dd></div>
+      </dl>
+      <p class="comparison"></p>
+    </section>
+    <button class="focus-overlay" type="button" tabindex="-1" hidden>点击此处开始打字</button>
+  </section>
+  <div class="actions">
+    <button id="next" type="button">下一题</button>
+    <button id="restart" type="button">重打本段</button>
+  </div>
+  <footer><kbd>Tab</kbd> → <kbd>Enter</kbd> 换下一题</footer>
+</main>
+<svg class="logo-filters" aria-hidden="true">
+  <filter id="logo-tint" color-interpolation-filters="sRGB">
+    <feColorMatrix in="SourceGraphic" type="matrix"
+      values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  9 0 -9 0 -1.5" result="gold"/>
+    <feComposite in="gold" in2="SourceAlpha" operator="in" result="gold-alpha"/>
+    <feFlood/>
+    <feComposite in2="gold-alpha" operator="in"/>
+  </filter>
+</svg>
+<script src="question-bank.js"></script>
+<script src="practice.js"></script>
+<script src="site.js"></script>
+<script>
+
+const previewMenus = [];
+for (const select of document.querySelectorAll('.settings select:not([hidden])')) {
+  const label = select.parentElement;
+  const controls = document.createElement('details');
+  controls.className = 'plain-picker';
+  const summary = document.createElement('summary');
+  const name = label.firstChild.textContent.trim();
+  summary.setAttribute('aria-label', name + ' ' + select.selectedOptions[0].textContent);
+  const list = document.createElement('div');
+  list.className = 'theme-list';
+  const choices = new Map();
+  for (const option of select.options) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = option.textContent;
+    if (select.id === 'font') button.dataset.font = option.value;
+    button.addEventListener('click', () => {
+      select.value = option.value;
+      controls.open = false;
+      summary.focus();
+      select.dispatchEvent(new Event('change'));
+    });
+    choices.set(option.value, button);
+    list.append(button);
+  }
+  const sync = () => {
+    const value = select.selectedOptions[0].textContent;
+    summary.textContent = value;
+    if (select.id === 'font') summary.dataset.font = select.value;
+    summary.setAttribute('aria-label', name + ' ' + value);
+    for (const [key, button] of choices) button.setAttribute('aria-pressed', key === select.value);
+  };
+  select.hidden = true;
+  select.addEventListener('change', sync);
+  controls.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    controls.open = false;
+    summary.focus();
+  });
+  controls.append(summary, list);
+  const caption = document.createElement('div');
+  caption.className = label.className;
+  caption.append(name, select, controls);
+  label.replaceWith(caption);
+  previewMenus.push(controls);
+  sync();
+}
+document.addEventListener('pointerdown', event => {
+  for (const controls of previewMenus) if (!controls.contains(event.target)) controls.open = false;
+});
+
+</script>
+</html>
