@@ -33,9 +33,11 @@ try {
 }
 const device = deviceKind(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
 const tabletInput = document.querySelector('.tablet-input');
+const screenKeyboard = document.querySelector('#open-screen-keyboard');
 const inputSeed = ' ';
 document.documentElement.dataset.device = device;
 tabletInput.hidden = device !== 'tablet';
+screenKeyboard.hidden = device !== 'tablet';
 
 function resetTabletInput() {
   tabletInput.value = inputSeed;
@@ -49,12 +51,38 @@ let round;
 let letters;
 let caretRow;
 let motionLetter;
+let keyboardFrame = 0;
+const visualViewport = window.visualViewport;
 const motionPreview = document.createElement('span');
 motionPreview.className = 'motion-preview';
 motionPreview.setAttribute('aria-hidden', 'true');
 const caret = document.createElement('span');
 caret.className = 'caret';
 caret.setAttribute('aria-hidden', 'true');
+
+function keepTabletTextVisible() {
+  if (document.activeElement !== tabletInput || keyboardFrame) return;
+  keyboardFrame = requestAnimationFrame(() => {
+    keyboardFrame = 0;
+    if (document.activeElement !== tabletInput) return;
+    const height = visualViewport?.height ?? window.innerHeight;
+    const top = visualViewport?.offsetTop ?? 0;
+    const clearance = Math.max(0, document.documentElement.clientHeight - height);
+    document.body.style.setProperty('--keyboard-clearance', clearance + 'px');
+
+    const letter = letters[round.typed.length];
+    const pair = letter?.closest('.pair');
+    if (!pair) return;
+    const bounds = pair.getBoundingClientRect();
+    const floatTop = motionPreview.isConnected ? motionPreview.getBoundingClientRect().top : bounds.top;
+    const textTop = Math.min(bounds.top, floatTop);
+    const visibleTop = top + 12;
+    const visibleBottom = top + height - 18;
+    const delta = bounds.bottom > visibleBottom ? bounds.bottom - visibleBottom
+      : textTop < visibleTop ? textTop - visibleTop : 0;
+    if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: 'instant' });
+  });
+}
 
 function updateMotion(letter) {
   const active = letter?.classList.contains('key') ? letter : undefined;
@@ -94,7 +122,9 @@ function moveCaret(animate = false, follow = false) {
   caret.classList.toggle('slide', animate && row === caretRow);
   caret.style.transform = 'translate(' + (bounds.left - origin.left - 3) + 'px, ' + (row + 1) + 'px)';
   caretRow = row;
-  if (follow && (bounds.top < 12 || bounds.bottom > window.innerHeight - 12)) {
+  if (document.activeElement === tabletInput) {
+    keepTabletTextVisible();
+  } else if (follow && (bounds.top < 12 || bounds.bottom > window.innerHeight - 12)) {
     letter.scrollIntoView({ block: 'nearest' });
   }
 }
@@ -262,6 +292,15 @@ tabletInput.addEventListener('input', event => {
   resetTabletInput();
 });
 tabletInput.addEventListener('compositionend', resetTabletInput);
+tabletInput.addEventListener('focus', keepTabletTextVisible);
+tabletInput.addEventListener('blur', () => {
+  document.body.style.removeProperty('--keyboard-clearance');
+});
+if (device === 'tablet') {
+  const keyboardViewport = visualViewport ?? window;
+  keyboardViewport.addEventListener('resize', keepTabletTextVisible);
+  keyboardViewport.addEventListener('scroll', keepTabletTextVisible);
+}
 
 practice.addEventListener('compositionstart', () => {
   hint.textContent = '请切换到英文输入。';
@@ -276,9 +315,9 @@ function updateFocusOverlay() {
 practice.addEventListener('focusin', updateFocusOverlay);
 practice.addEventListener('focusout', () => queueMicrotask(updateFocusOverlay));
 practice.addEventListener('click', () => {
-  if (device === 'tablet') tabletInput.focus({ preventScroll: true });
-  if (device === 'desktop') practice.focus({ preventScroll: true });
+  if (device !== 'phone') practice.focus({ preventScroll: true });
 });
+screenKeyboard.addEventListener('click', () => tabletInput.focus({ preventScroll: true }));
 document.addEventListener('pointerdown', event => {
   if (!practice.contains(event.target) && practice.contains(document.activeElement)) document.activeElement.blur();
 });

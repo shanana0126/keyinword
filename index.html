@@ -25,7 +25,7 @@
   [data-font="xingkai"] { --han-font: STXingkai, "华文行楷", KaiTi, serif; }
   :root[data-size="small"] { --han-size: 23px; --pinyin-size: 17px; }
   :root[data-size="large"] { --han-size: 34px; --pinyin-size: 24px; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px "Microsoft YaHei", sans-serif; }
+  body { margin: 0; padding-block-end: var(--keyboard-clearance, 0px); background: var(--bg); color: var(--fg); font: 15px "Microsoft YaHei", sans-serif; }
   main { width: min(1060px, calc(100% - 48px)); margin: 44px auto; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .brand {
@@ -174,6 +174,7 @@
   :root[data-device="phone"] .device-note { display: block; }
   :root[data-device="phone"] :is(.settings, .practice, .actions, footer) { display: none; }
   .tablet-input { position: absolute; inset: 12px auto auto 12px; width: 1px; height: 1px; padding: 0; opacity: 0; pointer-events: none; font-size: 16px; }
+  #open-screen-keyboard { margin-inline-end: auto; }
 
   .settings select + details summary, .settings .theme-picker summary, .settings .motion-picker summary {
     display: flex; align-items: center; gap: 6px; list-style: none; border: 0;
@@ -261,10 +262,11 @@
   <div class="actions">
     <button id="next" type="button">下一题</button>
     <button id="restart" type="button">重打本段</button>
+    <button id="open-screen-keyboard" type="button" hidden>打开屏幕键盘</button>
   </div>
   <footer><kbd>Tab</kbd> → <kbd>Enter</kbd> 换下一题</footer>
 </main>
-<small class="site-version">v1.0.0</small>
+<small class="site-version">v.1.0.1</small>
 <svg class="logo-filters" aria-hidden="true">
   <filter id="logo-tint" color-interpolation-filters="sRGB">
     <feColorMatrix in="SourceGraphic" type="matrix"
