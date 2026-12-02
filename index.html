@@ -19,19 +19,19 @@
   }
   :root[data-theme="white"] {
     color-scheme: light;
-    --bg: #e8f0fc; --panel: #fafdff; --accent: #285ab0; --fg: #213550; --muted: #4b607a; --waiting: #5b6f88; --han-waiting: #63748a; --typed: #173b72; --han-typed: #284867; --error: #a32d48; --on-accent: #ffffff; --logo-base-filter: brightness(.31);
+    --bg: #e8f0fc; --panel: #fafdff; --accent: #285ab0; --fg: #213550; --muted: #4b607a; --waiting: #5b6f88; --han-waiting: #63748a; --typed: #173b72; --han-typed: #284867; --error: #a32d48; --on-accent: #ffffff;
   }
   :root[data-theme="beach"] {
     color-scheme: light;
-    --bg: #f3e3c8; --panel: #fff2da; --accent: #006865; --fg: #342f2a; --muted: #625747; --waiting: #6d604f; --han-waiting: #74634e; --typed: #124948; --han-typed: #494032; --error: #a42d42; --on-accent: #ffffff; --logo-base-filter: brightness(.31);
+    --bg: #f3e3c8; --panel: #fff2da; --accent: #006865; --fg: #342f2a; --muted: #625747; --waiting: #6d604f; --han-waiting: #74634e; --typed: #124948; --han-typed: #494032; --error: #a42d42; --on-accent: #ffffff;
   }
   :root[data-theme="surf"] {
     color-scheme: light;
-    --bg: #d9ebf7; --panel: #eff9fc; --accent: #086776; --fg: #20374b; --muted: #465e70; --waiting: #546b7b; --han-waiting: #5d6e79; --typed: #163751; --han-typed: #275a63; --error: #a12646; --on-accent: #ffffff; --logo-base-filter: brightness(.31);
+    --bg: #d9ebf7; --panel: #eff9fc; --accent: #086776; --fg: #20374b; --muted: #465e70; --waiting: #546b7b; --han-waiting: #5d6e79; --typed: #163751; --han-typed: #275a63; --error: #a12646; --on-accent: #ffffff;
   }
   :root[data-theme="bubble"] {
     color-scheme: light;
-    --bg: #f6e2ee; --panel: #fff2f6; --accent: #67469a; --fg: #422942; --muted: #665065; --waiting: #735a6e; --han-waiting: #765d72; --typed: #4e2049; --han-typed: #633956; --error: #a12150; --on-accent: #ffffff; --logo-base-filter: brightness(.31);
+    --bg: #f6e2ee; --panel: #fff2f6; --accent: #67469a; --fg: #422942; --muted: #665065; --waiting: #735a6e; --han-waiting: #765d72; --typed: #4e2049; --han-typed: #633956; --error: #a12150; --on-accent: #ffffff;
   }
   :root[data-theme="orchard"] {
     color-scheme: dark;
@@ -47,7 +47,7 @@
   }
   :root[data-theme="iris"] {
     color-scheme: light;
-    --bg: #e9e4f6; --panel: #f7f1fc; --accent: #47613c; --fg: #332c50; --muted: #57516c; --waiting: #625975; --han-waiting: #6f627d; --typed: #392859; --han-typed: #4e4a64; --error: #9f2854; --on-accent: #ffffff; --logo-base-filter: brightness(.31);
+    --bg: #e9e4f6; --panel: #f7f1fc; --accent: #47613c; --fg: #332c50; --muted: #57516c; --waiting: #625975; --han-waiting: #6f627d; --typed: #392859; --han-typed: #4e4a64; --error: #9f2854; --on-accent: #ffffff;
   }
   :root[data-theme="observatory"] {
     color-scheme: dark;
@@ -55,7 +55,7 @@
   }
   :root[data-theme="gingko"] {
     color-scheme: light;
-    --bg: #e8eddf; --panel: #f5f5e6; --accent: #384f9b; --fg: #29364a; --muted: #4f5a65; --waiting: #5d6571; --han-waiting: #646a6c; --typed: #2d3f79; --han-typed: #38485a; --error: #a1274b; --on-accent: #ffffff; --logo-base-filter: brightness(.31);
+    --bg: #e8eddf; --panel: #f5f5e6; --accent: #384f9b; --fg: #29364a; --muted: #4f5a65; --waiting: #5d6571; --han-waiting: #646a6c; --typed: #2d3f79; --han-typed: #38485a; --error: #a1274b; --on-accent: #ffffff;
   }
   :root[data-theme="pine"] { --bg: #172824; --panel: #233a33; --accent: #a5d8ab; --fg: #e3eee6; --muted: #b7cdbf; --waiting: #91aa9a; --han-waiting: #849f90; }
   :root[data-theme="indigo"] { --bg: #20243b; --panel: #2b314c; --accent: #b8bcff; --fg: #e7e9f8; --muted: #c0c5db; --waiting: #a0a7c3; --han-waiting: #9099b6; }
@@ -75,12 +75,8 @@
     width: min(168px, 48%);
     margin: 0;
   }
-  .brand img:first-child { filter: var(--logo-base-filter, none); }
-  .brand img { display: block; width: 100%; height: auto; }
-  .brand .brand-tint { display: var(--logo-tint-display, block); position: absolute; inset: 0; filter: url(#logo-tint); pointer-events: none; }
-  :root:not([data-theme]), :root[data-theme="charcoal"] { --logo-tint-display: none; }
-  .logo-filters { position: absolute; width: 0; height: 0; pointer-events: none; }
-  #logo-tint feFlood { flood-color: var(--accent); }
+  .brand svg { display: block; width: 100%; height: auto; }
+  .brand { --logo-ink: var(--fg); --logo-outline: var(--line); }
   .settings { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; width: 100%; margin-top: clamp(36px, 9vh, 86px); }
   .setting { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
   .settings select, .theme-picker summary {
@@ -248,8 +244,13 @@
 <main>
   <header>
     <h1 class="brand">
-      <img src="website_logo_dark.png" width="2172" height="724" alt="keyinword">
-      <img class="brand-tint" src="website_logo_dark.png" width="2172" height="724" alt="" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" role="img" aria-label="keyinword">
+        <g fill="none" stroke="var(--logo-outline, #858a94)" stroke-width="1.5">
+          <rect x="12" y="5" width="216" height="70" rx="11"/>
+          <path stroke-linecap="round" d="M23 15h16m6 0h16m6 0h16m6 0h16m6 0h16m6 0h16m6 0h16m6 0h16m6 0h16M24 65h20m7 0h20m7 0h85m7 0h20m7 0h19"/>
+        </g>
+        <text x="120" y="53" text-anchor="middle" font-family="Arial, sans-serif" font-size="37" font-weight="700" letter-spacing="-1.6" fill="var(--logo-ink, #e4e6ea)">key<tspan fill="var(--accent, #e7bd59)">in</tspan>word</text>
+      </svg>
     </h1>
     <span>拼音练习</span>
   </header>
@@ -323,15 +324,6 @@
   <footer><kbd>Tab</kbd> → <kbd>Enter</kbd> 换下一题</footer>
 </main>
 <small class="site-version">v1.0.2</small>
-<svg class="logo-filters" aria-hidden="true">
-  <filter id="logo-tint" color-interpolation-filters="sRGB">
-    <feColorMatrix in="SourceGraphic" type="matrix"
-      values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  9 0 -9 0 -1.5" result="gold"/>
-    <feComposite in="gold" in2="SourceAlpha" operator="in" result="gold-alpha"/>
-    <feFlood/>
-    <feComposite in2="gold-alpha" operator="in"/>
-  </filter>
-</svg>
 <script src="question-bank.js"></script>
 <script src="practice.js"></script>
 <script src="site.js"></script>
