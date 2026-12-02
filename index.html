@@ -137,6 +137,7 @@
   .source, footer { color: var(--muted); }
   .source { text-align: right; margin: 24px 0 0; }
   footer { text-align: center; margin-top: 34px; }
+  .site-version { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); color: var(--muted); font: 12px var(--mono-font); pointer-events: none; }
   kbd { font-family: var(--mono-font); padding: 3px 7px; border: 1px solid #666972; border-radius: 4px; }
 
   .practice:focus { outline: none; }
@@ -170,10 +171,9 @@
   #input-hint { margin: 0; color: var(--accent); }
   #input-hint:not(:empty) { margin-top: 12px; }
   .device-note { display: none; }
-  @media (any-pointer: coarse) and (not (any-pointer: fine)) {
-    .device-note { display: block; }
-    .actions, footer { display: none; }
-  }
+  :root[data-device="phone"] .device-note { display: block; }
+  :root[data-device="phone"] :is(.settings, .practice, .actions, footer) { display: none; }
+  .tablet-input { position: absolute; inset: 12px auto auto 12px; width: 1px; height: 1px; padding: 0; opacity: 0; pointer-events: none; font-size: 16px; }
 
   .settings select + details summary, .settings .theme-picker summary, .settings .motion-picker summary {
     display: flex; align-items: center; gap: 6px; list-style: none; border: 0;
@@ -206,7 +206,7 @@
     </h1>
     <span>拼音练习</span>
   </header>
-  <p class="device-note">请使用电脑键盘练习。</p>
+  <p class="device-note">请使用电脑或平板练习。</p>
   <div class="settings" aria-label="练习设置" role="group">
     <div class="setting">
       <span id="theme-label">显示主题</span>
@@ -241,6 +241,7 @@
     </div>
   </div>
   <section class="practice" tabindex="0" aria-label="拼音练习区">
+    <input class="tablet-input" type="text" inputmode="text" lang="en" tabindex="-1" aria-label="拼音键盘输入" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" hidden>
     <div class="text" id="passage"></div>
     <p class="source"></p>
     <p id="input-hint" role="status"></p>
@@ -263,6 +264,7 @@
   </div>
   <footer><kbd>Tab</kbd> → <kbd>Enter</kbd> 换下一题</footer>
 </main>
+<small class="site-version">v1.0.0</small>
 <svg class="logo-filters" aria-hidden="true">
   <filter id="logo-tint" color-interpolation-filters="sRGB">
     <feColorMatrix in="SourceGraphic" type="matrix"

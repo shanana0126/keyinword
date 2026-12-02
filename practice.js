@@ -1,5 +1,11 @@
 const bank = typeof module === 'undefined' ? questionBank : require('./question-bank.js');
 
+function deviceKind(userAgent, platform, touchPoints) {
+  if (/iPad|Tablet|Kindle|Silk/i.test(userAgent) || (platform === 'MacIntel' && touchPoints > 1)) return 'tablet';
+  if (/iPhone|iPod|Mobile|Windows Phone/i.test(userAgent)) return 'phone';
+  return /Android/i.test(userAgent) ? 'tablet' : 'desktop';
+}
+
 const punctuationKeys = {
   '，': ',', '。': '.', '！': '!', '？': '?', '；': ';', '：': ':', '、': '/',
   '・': '/', '·': '/', '\\': '/', '|': '/',
@@ -57,5 +63,5 @@ class Round {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { Round, bank, pickNext, normalizeKey };
+if (typeof module !== 'undefined') module.exports = { Round, bank, pickNext, normalizeKey, deviceKind };
 

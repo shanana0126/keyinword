@@ -31,7 +31,16 @@ try {
 } catch {
   // Defaults also work when browser storage is unavailable.
 }
-const touchOnly = matchMedia('(any-pointer: coarse) and (not (any-pointer: fine))');
+const device = deviceKind(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+const tabletInput = document.querySelector('.tablet-input');
+const inputSeed = ' ';
+document.documentElement.dataset.device = device;
+tabletInput.hidden = device !== 'tablet';
+
+function resetTabletInput() {
+  tabletInput.value = inputSeed;
+  tabletInput.setSelectionRange(1, 1);
+}
 const sessionScores = new Map();
 const format = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 });
 const signed = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
@@ -153,7 +162,8 @@ function openQuestion(item) {
   hint.textContent = '';
   passage.append(caret);
   moveCaret();
-  if (!touchOnly.matches) practice.focus({ preventScroll: true });
+  if (device === 'desktop') practice.focus({ preventScroll: true });
+  if (device === 'tablet') resetTabletInput();
   practice.scrollIntoView({ block: 'nearest' });
 }
 
@@ -205,33 +215,53 @@ function paintPosition(index) {
   }
 }
 
-practice.addEventListener('keydown', event => {
-  if (touchOnly.matches || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.isComposing || event.key === 'Process' || event.keyCode === 229) {
-    hint.textContent = '请切换到英文输入。';
-    return;
-  }
+function handlePracticeKey(key) {
   const index = round.typed.length;
-  if (event.key === 'Backspace') {
-    event.preventDefault();
+  if (key === 'Backspace') {
     if (round.result || !index) return;
     round.backspace();
     paintPosition(index);
     paintPosition(index - 1);
-  } else if (normalizeKey(event.key) !== null) {
-    event.preventDefault();
-    if (event.repeat || !round.type(event.key)) return;
+  } else {
+    if (!round.type(key)) return;
     hint.textContent = '';
     paintPosition(index);
     paintPosition(index + 1);
-  } else {
-    if (event.key === ' ') event.preventDefault();
-    return;
   }
 
   moveCaret(true, true);
   if (round.result) showScore();
+}
+
+practice.addEventListener('keydown', event => {
+  if (device === 'phone' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.isComposing || event.key === 'Process' || event.keyCode === 229) {
+    if (device === 'desktop') hint.textContent = '请切换到英文输入。';
+    return;
+  }
+  if (event.key === 'Tab' && event.target === tabletInput && !event.shiftKey) {
+    event.preventDefault();
+    next.focus();
+    return;
+  }
+  if (event.key !== 'Backspace' && event.key !== ' ' && normalizeKey(event.key) === null) return;
+  event.preventDefault();
+  if (!event.repeat || event.key === 'Backspace') handlePracticeKey(event.key);
 });
+
+tabletInput.addEventListener('beforeinput', event => {
+  if (!event.cancelable || event.isComposing) return;
+  event.preventDefault();
+  if (event.inputType === 'deleteContentBackward') handlePracticeKey('Backspace');
+  if (event.inputType === 'insertText' && event.data?.length === 1) handlePracticeKey(event.data);
+});
+tabletInput.addEventListener('input', event => {
+  if (event.isComposing) return;
+  if (!event.cancelable && event.inputType === 'deleteContentBackward') handlePracticeKey('Backspace');
+  if (event.inputType === 'insertText' && event.data?.length === 1) handlePracticeKey(event.data);
+  resetTabletInput();
+});
+tabletInput.addEventListener('compositionend', resetTabletInput);
 
 practice.addEventListener('compositionstart', () => {
   hint.textContent = '请切换到英文输入。';
@@ -240,16 +270,18 @@ for (const name of ['copy', 'cut', 'paste', 'drop']) {
   practice.addEventListener(name, event => event.preventDefault());
 }
 function updateFocusOverlay() {
-  focusOverlay.hidden = touchOnly.matches || document.activeElement === practice;
+  focusOverlay.hidden = device === 'phone' || practice.contains(document.activeElement);
 }
 
-practice.addEventListener('focus', updateFocusOverlay);
-practice.addEventListener('blur', updateFocusOverlay);
-practice.addEventListener('click', () => practice.focus({ preventScroll: true }));
-document.addEventListener('pointerdown', event => {
-  if (!practice.contains(event.target)) practice.blur();
+practice.addEventListener('focusin', updateFocusOverlay);
+practice.addEventListener('focusout', () => queueMicrotask(updateFocusOverlay));
+practice.addEventListener('click', () => {
+  if (device === 'tablet') tabletInput.focus({ preventScroll: true });
+  if (device === 'desktop') practice.focus({ preventScroll: true });
 });
-touchOnly.addEventListener('change', updateFocusOverlay);
+document.addEventListener('pointerdown', event => {
+  if (!practice.contains(event.target) && practice.contains(document.activeElement)) document.activeElement.blur();
+});
 next.addEventListener('click', () => openQuestion(pickNext(question, options.length)));
 restart.addEventListener('click', () => openQuestion(question));
 window.addEventListener('resize', () => moveCaret());
