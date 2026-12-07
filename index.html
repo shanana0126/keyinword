@@ -141,6 +141,29 @@
   }
   .brand svg { display: block; width: 100%; height: auto; }
   .brand { --logo-ink: var(--fg); --logo-outline: var(--line); }
+  .noel-logo { display: none; }
+  [data-theme="snow-noel"] .noel-logo {
+    display: block; position: absolute; inset: 0; pointer-events: none;
+  }
+  .noel-snowcap { display: none; }
+  [data-theme="snow-noel"] .brand svg { overflow: visible; }
+  [data-theme="snow-noel"] .noel-snowcap { display: inline; }
+  .noel-logo-hat {
+    position: absolute; z-index: 1; inset-block-start: -35%; inset-inline-end: -1%;
+    width: 25%; aspect-ratio: 3 / 2; background: url("snow-noel-hat.png") center / contain no-repeat;
+  }
+  .noel-logo i {
+    position: absolute; left: var(--flake-x); top: -12px; width: 3px; height: 3px;
+    border-radius: 50%; background: #8aa6ba; opacity: .55;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .noel-logo i { animation: noel-logo-fall 5s linear var(--flake-delay) infinite; }
+    @keyframes noel-logo-fall {
+      from { transform: translate(0,-7px); opacity: 0; }
+      20%, 65% { opacity: .65; }
+      to { transform: translate(4px,25px); opacity: 0; }
+    }
+  }
   .settings { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; width: 100%; margin-top: clamp(36px, 9vh, 86px); }
   .setting { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
   .settings select, .theme-picker summary {
@@ -364,8 +387,31 @@
           <rect x="12" y="5" width="216" height="70" rx="11"/>
           <path stroke-linecap="round" d="M23 15h16m6 0h16m6 0h16m6 0h16m6 0h16m6 0h16m6 0h16m6 0h16m6 0h16M24 65h20m7 0h20m7 0h85m7 0h20m7 0h19"/>
         </g>
+        <g class="noel-snowcap" aria-hidden="true">
+          <defs>
+            <linearGradient id="noel-snowcap-light" x2="0" y2="1">
+              <stop offset=".24" stop-color="#fffefa"/>
+              <stop offset=".66" stop-color="#eef3f6"/>
+              <stop offset="1" stop-color="#a1b8ca"/>
+            </linearGradient>
+          </defs>
+          <path fill="#7b96ab" opacity=".42" d="M24 5 Q41 3 63 5 T105 5 T145 5 T184 5 Q165 8 145 7 T102 7 T63 7 T24 5Z"/>
+          <path fill="url(#noel-snowcap-light)" d="M23 5 C23 3 27 2 32 2 C38 2 40-2 47-2 C52-2 54 1 60 1 C65 1 68-1 73 0 C79 0 82 3 89 3 C96 3 99 0 104 0 C110 0 111-3 118-3 C123-3 127 0 132 0 C138 0 139 2 144 2 C151 2 155-1 161 0 C166 0 170 2 176 2 C181 2 186 3 187 5 C184 7 179 6 175 7 C167 8 164 5 158 6 C150 8 146 6 141 6 C135 6 132 8 125 7 C117 6 114 8 107 7 C100 6 97 8 90 7 C83 6 79 7 73 6 C67 5 63 8 57 7 C51 6 48 7 43 6 C36 5 33 7 28 6 C25 6 23 6 23 5Z"/>
+          <path d="M33 3 Q42 3 47 0 Q50 0 53 1 M106 2 Q112 1 117-1 Q121-1 124 1 M154 3 Q159 1 163 2" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+          <g fill="#d1dfe9">
+            <circle cx="29" cy="9" r=".8"/><circle cx="79" cy="9" r=".75"/>
+            <circle cx="135" cy="9.5" r=".85"/><circle cx="178" cy="8.7" r=".65"/>
+          </g>
+        </g>
         <text x="120" y="53" text-anchor="middle" font-family="Arial, sans-serif" font-size="37" font-weight="700" letter-spacing="-1.6" fill="var(--logo-ink, #e4e6ea)">key<tspan fill="var(--accent, #e7bd59)">in</tspan>word</text>
       </svg>
+      <span class="noel-logo" aria-hidden="true">
+        <span class="noel-logo-hat"></span>
+        <i style="--flake-x:23%;--flake-delay:-1s"></i>
+        <i style="--flake-x:46%;--flake-delay:-3s"></i>
+        <i style="--flake-x:64%;--flake-delay:-2s"></i>
+        <i style="--flake-x:78%;--flake-delay:-4s"></i>
+      </span>
     </h1>
     <span>拼音练习</span>
   </header>
