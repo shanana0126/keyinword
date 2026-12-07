@@ -98,6 +98,35 @@
   .noel-spark.silver { color: #8f989f; }
   .noel-spark.frost { color: #a4bacc; }
   .noel-spark.pale-gold { color: #b89a67; }
+  .noel-flurries {
+    position: absolute; inset: 0; overflow: hidden;
+    mask-image:
+      linear-gradient(to right, #000 0 var(--snow-out-left), transparent var(--snow-left) var(--snow-right), #000 var(--snow-out-right)),
+      linear-gradient(to bottom, #000 0 var(--snow-out-top), transparent var(--snow-top) var(--snow-bottom), #000 var(--snow-out-bottom));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-theme="snow-noel"] .noel-spark:not(.gold) {
+      animation: noel-snowfall var(--fall-time, 24s) linear var(--fall-delay, -7s) infinite;
+    }
+    .noel-spark:nth-child(3n) { --fall-time: 31s; --fall-delay: -17s; }
+    .noel-spark:nth-child(3n + 1) { --fall-time: 19s; --fall-delay: -11s; }
+    .noel-spark:nth-child(5n) { --fall-time: 28s; --fall-delay: -21s; }
+    [data-theme="snow-noel"] .noel-spark.gold {
+      animation: noel-twinkle var(--fall-time, 24s) ease-in-out var(--fall-delay, -7s) infinite;
+      animation-duration: 5.5s;
+    }
+    .noel-spark.gold:nth-child(2n) { animation-duration: 7s; }
+    @keyframes noel-twinkle {
+      0%, 100% { opacity: .42; }
+      50% { opacity: .78; }
+    }
+    @keyframes noel-snowfall {
+      0% { translate: 0 calc(-1 * var(--top) - 24px); opacity: 0; }
+      8%, 90% { opacity: .62; }
+      50% { translate: -9px calc(50vh - var(--top)); }
+      100% { translate: 5px calc(100vh - var(--top) + 24px); opacity: 0; }
+    }
+  }
   [data-theme="snow-noel"] main { position: relative; }
   [data-theme="snow-noel"] .practice { box-shadow: inset 0 0 0 1px #c9a86a80; }
   @media (max-width: 1200px) {
@@ -287,6 +316,7 @@
 <div class="noel-corners" aria-hidden="true">
   <span class="noel-corner"></span><span class="noel-corner"></span>
   <span class="noel-corner"></span><span class="noel-corner"></span>
+  <div class="noel-flurries">
   <span class="noel-spark" style="--top:5%;--left:29%;--size:22px;--angle:13deg">❄</span>
   <span class="noel-spark gold" style="--top:3%;--left:66%;--size:15px">✧</span>
   <span class="noel-spark gold" style="--top:22%;--left:6%;--size:16px;--angle:16deg">✦</span>
@@ -310,6 +340,21 @@
   <span class="noel-spark frost" style="--top:91%;--left:41%;--size:13px">❅</span>
   <span class="noel-spark pale-gold" style="--top:94%;--left:57%;--size:18px;--angle:15deg">❄</span>
   <span class="noel-spark silver" style="--top:86%;--left:80%;--size:20px">❅</span>
+  <span class="noel-spark frost" style="--top:16%;--left:13%;--size:11px;--fall-delay:-13s">❅</span>
+  <span class="noel-spark silver" style="--top:37%;--left:21%;--size:18px;--fall-delay:-4s">❆</span>
+  <span class="noel-spark frost" style="--top:49%;--left:32%;--size:15px;--fall-delay:-19s">❄</span>
+  <span class="noel-spark" style="--top:63%;--left:44%;--size:20px;--fall-delay:-23s">❅</span>
+  <span class="noel-spark frost" style="--top:64%;--left:55%;--size:11px;--fall-delay:-9s">❄</span>
+  <span class="noel-spark silver" style="--top:45%;--left:63%;--size:17px;--fall-delay:-12s">❆</span>
+  <span class="noel-spark frost" style="--top:59%;--left:72%;--size:14px;--fall-delay:-24s">❅</span>
+  <span class="noel-spark" style="--top:36%;--left:86%;--size:19px;--fall-delay:-3s">❄</span>
+  <span class="noel-spark silver" style="--top:68%;--left:90%;--size:13px;--fall-delay:-25s">❆</span>
+  <span class="noel-spark gold" style="--top:4%;--left:42%;--size:10px;--fall-delay:-1s">✦</span>
+  <span class="noel-spark gold" style="--top:9%;--left:82%;--size:12px;--fall-delay:-3s">✧</span>
+  <span class="noel-spark gold" style="--top:73%;--left:5%;--size:13px;--fall-delay:-4s">✦</span>
+  <span class="noel-spark gold" style="--top:77%;--left:95%;--size:11px;--fall-delay:-2s">✧</span>
+  <span class="noel-spark gold" style="--top:93%;--left:49%;--size:13px;--fall-delay:-5s">✦</span>
+  </div>
 </div>
 <main>
   <header>
@@ -349,7 +394,7 @@
         </div>
       </details>
     </div>
-    <label class="setting">段落长度 <select id="length"><option value="short">短</option><option value="medium" selected>中</option><option value="long">长</option></select></label>
+    <label class="setting">段落长度 <select id="length"><option value="any">任意长度</option><option value="short">短</option><option value="medium" selected>中</option><option value="long">长</option></select></label>
     <label class="setting">字体 <select id="font"><option value="song">宋体</option><option value="hei">黑体</option><option value="kai">楷体</option><option value="fangsong">仿宋</option><option value="xingkai">行楷</option></select></label>
     <label class="setting">字体大小 <select id="size"><option value="large">大</option><option value="medium" selected>中</option><option value="small">小</option></select></label>
     <div class="setting">

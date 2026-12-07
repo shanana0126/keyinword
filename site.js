@@ -1,4 +1,18 @@
 const practice = document.querySelector('.practice');
+const noelFlurries = document.querySelector('.noel-flurries');
+
+function updateSnowMask() {
+  if (!noelFlurries || document.documentElement.dataset.theme !== 'snow-noel') return;
+  const { top, right, bottom, left } = practice.getBoundingClientRect();
+  const fade = 38;
+  for (const [edge, inner, outer] of [
+    ['top', top, top - fade], ['right', right, right + fade],
+    ['bottom', bottom, bottom + fade], ['left', left, left - fade],
+  ]) {
+    noelFlurries.style.setProperty('--snow-' + edge, inner + 'px');
+    noelFlurries.style.setProperty('--snow-out-' + edge, outer + 'px');
+  }
+}
 const passage = document.querySelector('#passage');
 const source = document.querySelector('.source');
 const next = document.querySelector('#next');
@@ -344,6 +358,7 @@ window.addEventListener('resize', () => moveCaret());
 
 function applySettings() {
   for (const key of ['theme', 'font', 'size', 'motion']) document.documentElement.dataset[key] = options[key];
+  updateSnowMask();
   for (const control of controls) control.value = options[control.id];
   for (const button of themeButtons) {
     const selected = button.dataset.theme === options.theme;
@@ -527,3 +542,10 @@ applySettings();
 closeSourceOptions();
 openQuestion(pickNext(undefined, options.length, options.source));
 updateFocusOverlay();
+if (noelFlurries) {
+  const snowResize = new ResizeObserver(updateSnowMask);
+  snowResize.observe(practice);
+  snowResize.observe(document.querySelector('.settings'));
+  window.addEventListener('resize', updateSnowMask);
+  window.addEventListener('scroll', updateSnowMask, { passive: true });
+}
