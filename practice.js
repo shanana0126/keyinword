@@ -26,7 +26,7 @@ function pickNext(current, length = 'medium', source = '') {
   const choices = bank.filter(item => {
     const count = item.pinyin.split(' ').length;
     const group = count <= 20 ? 'short' : count <= 50 ? 'medium' : 'long';
-    return group === length && (!source || sourceName(item.source) === source);
+    return (length === 'any' || group === length) && (!source || sourceName(item.source) === source);
   });
   const alternatives = choices.filter(item => item !== current);
   const pool = alternatives.length ? alternatives : choices;
