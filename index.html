@@ -67,7 +67,42 @@
   [data-font="xingkai"] { --han-font: STXingkai, "华文行楷", KaiTi, serif; }
   :root[data-size="small"] { --han-size: 23px; --pinyin-size: 17px; }
   :root[data-size="large"] { --han-size: 34px; --pinyin-size: 24px; }
+  :root[data-theme="snow-noel"] {
+    color-scheme: light;
+    --bg: #edf2f5; --panel: #f6efe3; --accent: #a92c2c; --fg: #33543f;
+    --muted: #53685c; --waiting: #5b6b61; --han-waiting: #657064;
+    --typed: #33543f; --han-typed: #33543f; --error: #a92c2c; --on-accent: #fffaf1;
+    --line: #c9a86a;
+  }
   body { margin: 0; padding-block-end: var(--keyboard-clearance, 0px); background: var(--bg); color: var(--fg); font: 15px "Microsoft YaHei", sans-serif; }
+  [data-theme="snow-noel"] body {
+    background: radial-gradient(ellipse at 50% 35%, #fcf9f3 22%, #edf2f5 75%, #dce7ef);
+    background-attachment: fixed;
+  }
+  .noel-corners { display: none; }
+  [data-theme="snow-noel"] .noel-corners { display: block; position: fixed; inset: 0; pointer-events: none; }
+  .noel-corner {
+    position: absolute; width: clamp(100px, 18vw, 290px); aspect-ratio: 1;
+    background: url("snow-noel-corner.png") top left / contain no-repeat;
+  }
+  .noel-corner:nth-child(1) { top: 0; left: 0; }
+  .noel-corner:nth-child(2) { top: 0; right: 0; transform: scaleX(-1); }
+  .noel-corner:nth-child(3) { bottom: 0; left: 0; transform: scaleY(-1); }
+  .noel-corner:nth-child(4) { bottom: 0; right: 0; transform: scale(-1); }
+  .noel-spark {
+    position: absolute; inset: var(--top) auto auto var(--left);
+    color: #7795aa; font: var(--size, 17px)/1 Georgia, serif;
+    opacity: .62; transform: rotate(var(--angle, 0deg));
+  }
+  .noel-spark.gold { color: #ac854a; }
+  .noel-spark.silver { color: #8f989f; }
+  .noel-spark.frost { color: #a4bacc; }
+  .noel-spark.pale-gold { color: #b89a67; }
+  [data-theme="snow-noel"] main { position: relative; }
+  [data-theme="snow-noel"] .practice { box-shadow: inset 0 0 0 1px #c9a86a80; }
+  @media (max-width: 1200px) {
+    [data-theme="snow-noel"] .noel-corners { opacity: .38; }
+  }
   main { width: min(1060px, calc(100% - 48px)); margin: 44px auto; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .brand {
@@ -84,6 +119,14 @@
     color: var(--fg); background: var(--panel); font: inherit; cursor: pointer;
   }
   .settings :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .source-picker { position: relative; width: min(222px, 100%); }
+  .source-picker label { white-space: nowrap; }
+  .source-picker input { flex: 1; min-width: 0; padding: 6px 8px; border: 0; border-radius: 6px; background: var(--panel); color: var(--fg); caret-color: auto; font: inherit; text-overflow: ellipsis; }
+  .source-picker input::placeholder { color: var(--muted); }
+  .source-picker .source-options { inset-inline: 0; width: 100%; min-width: 0; }
+  .source-options button { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .source-options [aria-selected="true"] { color: var(--accent); background: var(--bg); }
+  .source-options p { margin: 6px; }
   .theme-picker { position: relative; }
   .theme-picker summary { display: flex; align-items: center; gap: 5px; list-style: none; }
   .theme-picker summary::after { content: "▾"; }
@@ -241,6 +284,33 @@
   .settings .motion-help { width: 240px; }
 
 </style>
+<div class="noel-corners" aria-hidden="true">
+  <span class="noel-corner"></span><span class="noel-corner"></span>
+  <span class="noel-corner"></span><span class="noel-corner"></span>
+  <span class="noel-spark" style="--top:5%;--left:29%;--size:22px;--angle:13deg">❄</span>
+  <span class="noel-spark gold" style="--top:3%;--left:66%;--size:15px">✧</span>
+  <span class="noel-spark gold" style="--top:22%;--left:6%;--size:16px;--angle:16deg">✦</span>
+  <span class="noel-spark" style="--top:38%;--left:2.5%;--size:25px">❄</span>
+  <span class="noel-spark gold" style="--top:57%;--left:5%;--size:12px">✧</span>
+  <span class="noel-spark" style="--top:27%;--left:95%;--size:19px;--angle:19deg">❄</span>
+  <span class="noel-spark gold" style="--top:45%;--left:96%;--size:14px">✦</span>
+  <span class="noel-spark" style="--top:67%;--left:93%;--size:23px">❄</span>
+  <span class="noel-spark gold" style="--top:88%;--left:27%;--size:15px;--angle:14deg">✦</span>
+  <span class="noel-spark" style="--top:92%;--left:70%;--size:24px;--angle:11deg">❄</span>
+  <span class="noel-spark frost" style="--top:4%;--left:38%;--size:12px;--angle:12deg">❅</span>
+  <span class="noel-spark silver" style="--top:7%;--left:53%;--size:25px;--angle:9deg">❄</span>
+  <span class="noel-spark pale-gold" style="--top:10%;--left:25%;--size:14px">❄</span>
+  <span class="noel-spark frost" style="--top:12%;--left:76%;--size:19px;--angle:19deg">❆</span>
+  <span class="noel-spark silver" style="--top:17%;--left:91%;--size:12px">❄</span>
+  <span class="noel-spark frost" style="--top:29%;--left:1%;--size:12px">❄</span>
+  <span class="noel-spark pale-gold" style="--top:47%;--left:4%;--size:16px;--angle:17deg">❅</span>
+  <span class="noel-spark silver" style="--top:55%;--left:96%;--size:17px">❄</span>
+  <span class="noel-spark frost" style="--top:71%;--left:3%;--size:20px;--angle:8deg">❆</span>
+  <span class="noel-spark silver" style="--top:84%;--left:19%;--size:15px">❄</span>
+  <span class="noel-spark frost" style="--top:91%;--left:41%;--size:13px">❅</span>
+  <span class="noel-spark pale-gold" style="--top:94%;--left:57%;--size:18px;--angle:15deg">❄</span>
+  <span class="noel-spark silver" style="--top:86%;--left:80%;--size:20px">❅</span>
+</div>
 <main>
   <header>
     <h1 class="brand">
@@ -275,6 +345,7 @@
           <button type="button" data-theme="bubble" style="--sample-bg:#f6e2ee;--sample-accent:#67469a"><span class="swatch swatch-bg" aria-hidden="true"></span><span class="swatch swatch-accent" aria-hidden="true"></span>粉红泡泡</button>
           <button type="button" data-theme="iris" style="--sample-bg:#e9e4f6;--sample-accent:#47613c"><span class="swatch swatch-bg" aria-hidden="true"></span><span class="swatch swatch-accent" aria-hidden="true"></span>鸢尾信笺</button>
           <button type="button" data-theme="gingko" style="--sample-bg:#e8eddf;--sample-accent:#384f9b"><span class="swatch swatch-bg" aria-hidden="true"></span><span class="swatch swatch-accent" aria-hidden="true"></span>银杏蓝调</button>
+          <button type="button" data-theme="snow-noel" style="--sample-bg:#edf2f5;--sample-accent:#a92c2c"><span class="swatch swatch-bg" aria-hidden="true"></span><span class="swatch swatch-accent" aria-hidden="true"></span>银装圣诞</button>
         </div>
       </details>
     </div>
@@ -296,6 +367,11 @@
           <div class="motion-help" hidden><p></p><div class="motion-demo" aria-hidden="true"></div></div>
         </div>
       </details>
+    </div>
+    <div class="setting source-picker">
+      <label for="source-query">内容来源</label>
+      <input id="source-query" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="source-options" placeholder="全部来源" autocomplete="off" spellcheck="false">
+      <div id="source-options" class="theme-list source-options" role="listbox" aria-label="内容来源" hidden></div>
     </div>
   </div>
   <section class="practice" tabindex="0" aria-label="拼音练习区">
@@ -323,7 +399,7 @@
   </div>
   <footer><kbd>Tab</kbd> → <kbd>Enter</kbd> 换下一题</footer>
 </main>
-<small class="site-version">v1.0.2</small>
+<small class="site-version">v1.0.3</small>
 <script src="question-bank.js"></script>
 <script src="practice.js"></script>
 <script src="site.js"></script>

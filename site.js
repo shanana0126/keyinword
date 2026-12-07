@@ -19,7 +19,10 @@ const motionDescriptions = {
   bubble: '当前字母在上方的气泡里放大，方便快速定位。',
   window: '上方同时显示当前字母和相邻字母，方便看清音节内的位置。',
 };
-const options = { theme: 'charcoal', length: 'medium', font: 'song', size: 'medium', motion: 'none' };
+const sourceQuery = document.querySelector('#source-query');
+const sourceOptions = document.querySelector('#source-options');
+const sourceNames = [...new Set(bank.map(item => sourceName(item.source)))].sort(new Intl.Collator('zh-u-co-pinyin', { sensitivity: 'base' }).compare);
+const options = { theme: 'charcoal', length: 'medium', font: 'song', size: 'medium', motion: 'none', source: '' };
 try {
   const saved = JSON.parse(localStorage.getItem('keyinword:settings')) ?? {};
   for (const control of controls) {
@@ -28,6 +31,7 @@ try {
     }
   }
   if (themeButtons.some(button => button.dataset.theme === saved.theme)) options.theme = saved.theme;
+  if (sourceNames.includes(saved.source)) options.source = saved.source;
 } catch {
   // Defaults also work when browser storage is unavailable.
 }
@@ -70,7 +74,7 @@ function keepTabletTextVisible() {
     const clearance = Math.max(0, document.documentElement.clientHeight - height);
     document.body.style.setProperty('--keyboard-clearance', clearance + 'px');
 
-    const letter = letters[round.typed.length];
+    const letter = round && letters[round.typed.length];
     const pair = letter?.closest('.pair');
     if (!pair) return;
     const bounds = pair.getBoundingClientRect();
@@ -111,6 +115,7 @@ function updateMotion(letter) {
 }
 
 function moveCaret(animate = false, follow = false) {
+  if (!round) return;
   const letter = letters[round.typed.length];
   updateMotion(letter);
   caret.hidden = !letter;
@@ -131,6 +136,17 @@ function moveCaret(animate = false, follow = false) {
 
 function openQuestion(item) {
   question = item;
+  next.disabled = restart.disabled = !item;
+  if (!item) {
+    round = null;
+    updateMotion();
+    passage.replaceChildren();
+    source.textContent = '';
+    results.hidden = true;
+    hint.textContent = '此来源在当前段落长度下没有题目，请调整段落长度或内容来源。';
+    updateFocusOverlay();
+    return;
+  }
   const syllables = item.pinyin.split(' ');
   const toned = item.tones.split(' ');
   const target = [];
@@ -246,6 +262,7 @@ function paintPosition(index) {
 }
 
 function handlePracticeKey(key) {
+  if (!round) return;
   const index = round.typed.length;
   if (key === 'Backspace') {
     if (round.result || !index) return;
@@ -309,7 +326,7 @@ for (const name of ['copy', 'cut', 'paste', 'drop']) {
   practice.addEventListener(name, event => event.preventDefault());
 }
 function updateFocusOverlay() {
-  focusOverlay.hidden = device === 'phone' || practice.contains(document.activeElement);
+  focusOverlay.hidden = !question || device === 'phone' || practice.contains(document.activeElement);
 }
 
 practice.addEventListener('focusin', updateFocusOverlay);
@@ -321,7 +338,7 @@ screenKeyboard.addEventListener('click', () => tabletInput.focus({ preventScroll
 document.addEventListener('pointerdown', event => {
   if (!practice.contains(event.target) && practice.contains(document.activeElement)) document.activeElement.blur();
 });
-next.addEventListener('click', () => openQuestion(pickNext(question, options.length)));
+next.addEventListener('click', () => openQuestion(pickNext(question, options.length, options.source)));
 restart.addEventListener('click', () => openQuestion(question));
 window.addEventListener('resize', () => moveCaret());
 
@@ -372,7 +389,7 @@ for (const control of controls) {
     options[control.id] = control.value;
     applySettings();
     saveSettings();
-    if (control.id === 'length') openQuestion(pickNext(question, options.length));
+    if (control.id === 'length') openQuestion(pickNext(question, options.length, options.source));
     else {
       if (control.id === 'motion') updateMotion(undefined);
       moveCaret();
@@ -436,6 +453,77 @@ themePicker.addEventListener('keydown', event => {
   themePicker.querySelector('summary').focus();
 });
 
+let activeSource = -1;
+function closeSourceOptions() {
+  sourceOptions.hidden = true;
+  sourceQuery.setAttribute('aria-expanded', 'false');
+  sourceQuery.removeAttribute('aria-activedescendant');
+  sourceQuery.value = options.source;
+}
+
+function renderSourceOptions(query = '') {
+  const filtered = ['', ...sourceNames].filter(name => (name || '全部来源').toLowerCase().includes(query.trim().toLowerCase()));
+  sourceOptions.replaceChildren();
+  activeSource = -1;
+  sourceQuery.removeAttribute('aria-activedescendant');
+  for (const [index, name] of filtered.entries()) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.tabIndex = -1;
+    button.id = 'source-choice-' + index;
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', name === options.source);
+    button.textContent = button.title = name || '全部来源';
+    button.addEventListener('pointerdown', event => event.preventDefault());
+    button.addEventListener('click', () => {
+      const changed = options.source !== name;
+      options.source = name;
+      closeSourceOptions();
+      saveSettings();
+      if (changed) openQuestion(pickNext(question, options.length, options.source));
+    });
+    sourceOptions.append(button);
+  }
+  if (!filtered.length) {
+    const message = document.createElement('p');
+    message.textContent = '没有匹配的来源';
+    sourceOptions.append(message);
+  }
+  sourceOptions.hidden = false;
+  sourceQuery.setAttribute('aria-expanded', 'true');
+}
+
+sourceQuery.addEventListener('focus', () => {
+  sourceQuery.select();
+  renderSourceOptions();
+});
+sourceQuery.addEventListener('click', () => {
+  if (sourceOptions.hidden) renderSourceOptions();
+});
+sourceQuery.addEventListener('input', () => renderSourceOptions(sourceQuery.value));
+sourceQuery.addEventListener('blur', closeSourceOptions);
+sourceQuery.addEventListener('keydown', event => {
+  if (event.isComposing || event.keyCode === 229) return;
+  if (event.key === 'Escape') closeSourceOptions();
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    if (sourceOptions.hidden) renderSourceOptions();
+    const choices = [...sourceOptions.querySelectorAll('button')];
+    if (!choices.length) return;
+    const direction = event.key === 'ArrowDown' ? 1 : -1;
+    activeSource = activeSource < 0 ? (direction > 0 ? 0 : choices.length - 1)
+      : (activeSource + direction + choices.length) % choices.length;
+    sourceQuery.setAttribute('aria-activedescendant', choices[activeSource].id);
+    choices.forEach((choice, index) => choice.setAttribute('aria-selected', index === activeSource));
+    choices[activeSource].scrollIntoView({ block: 'nearest' });
+  }
+  if (event.key === 'Enter' && !sourceOptions.hidden) {
+    event.preventDefault();
+    sourceOptions.querySelectorAll('button')[Math.max(0, activeSource)]?.click();
+  }
+});
+
 applySettings();
-openQuestion(pickNext(undefined, options.length));
+closeSourceOptions();
+openQuestion(pickNext(undefined, options.length, options.source));
 updateFocusOverlay();

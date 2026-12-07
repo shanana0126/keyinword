@@ -18,13 +18,19 @@ function normalizeKey(key) {
   return /^[a-z,.!?;:/]$/.test(normalized) ? normalized : null;
 }
 
-function pickNext(current, length = 'medium') {
+function sourceName(source) {
+  return source.match(/^《([^》]+)》/)?.[1].split('：')[0] ?? source;
+}
+
+function pickNext(current, length = 'medium', source = '') {
   const choices = bank.filter(item => {
     const count = item.pinyin.split(' ').length;
     const group = count <= 20 ? 'short' : count <= 50 ? 'medium' : 'long';
-    return item !== current && group === length;
+    return group === length && (!source || sourceName(item.source) === source);
   });
-  return choices[Math.floor(Math.random() * choices.length)];
+  const alternatives = choices.filter(item => item !== current);
+  const pool = alternatives.length ? alternatives : choices;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 class Round {
@@ -63,5 +69,5 @@ class Round {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { Round, bank, pickNext, normalizeKey, deviceKind };
+if (typeof module !== 'undefined') module.exports = { Round, bank, pickNext, normalizeKey, deviceKind, sourceName };
 
