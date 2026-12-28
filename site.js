@@ -148,7 +148,10 @@ function moveCaret(animate = false, follow = false) {
   }
 }
 
+let endCorrectionTimer;
+
 function openQuestion(item) {
+  clearTimeout(endCorrectionTimer);
   question = item;
   next.disabled = restart.disabled = !item;
   if (!item) {
@@ -168,6 +171,7 @@ function openQuestion(item) {
   passage.replaceChildren();
   let index = 0;
   let punctuationCount = 0;
+  let correctionStart = 0;
 
   for (const character of item.text) {
     if (!/\p{Script=Han}/u.test(character)) {
@@ -201,6 +205,7 @@ function openQuestion(item) {
     glyph.className = 'glyph';
     glyph.textContent = character;
     hanzi.append(glyph);
+    correctionStart = target.length;
     target.push(...syllables[index]);
     for (const value of toned[index++]) {
       const letter = document.createElement('span');
@@ -216,7 +221,7 @@ function openQuestion(item) {
     passage.append(pair);
   }
 
-  round = new Round(target.join(''));
+  round = new Round(target.join(''), correctionStart);
   source.textContent = item.source;
   results.hidden = true;
   hint.textContent = '';
@@ -291,7 +296,20 @@ function handlePracticeKey(key) {
   }
 
   moveCaret(true, true);
-  if (round.result) showScore();
+  clearTimeout(endCorrectionTimer);
+  if (round.result) {
+    showScore();
+  } else if (round.correctingEnd) {
+    hint.textContent = '退格修改，5 秒无操作后自动计分。';
+    const activeRound = round;
+    endCorrectionTimer = setTimeout(() => {
+      if (round !== activeRound || !round.correctingEnd) return;
+      round.finish();
+      hint.textContent = '';
+      moveCaret();
+      showScore();
+    }, 5000);
+  }
 }
 
 practice.addEventListener('keydown', event => {

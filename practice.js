@@ -34,8 +34,10 @@ function pickNext(current, length = 'medium', source = '') {
 }
 
 class Round {
-  constructor(target) {
+  constructor(target, correctionStart = null) {
     this.target = target;
+    this.correctionStart = correctionStart;
+    this.correctingEnd = false;
     this.typed = [];
     this.startedAt = null;
     this.attempts = 0;
@@ -45,23 +47,31 @@ class Round {
 
   type(key, now = performance.now()) {
     const letter = normalizeKey(key);
-    if (this.result || letter === null) return false;
+    if (this.result || this.typed.length >= this.target.length || letter === null) return false;
     this.startedAt ??= now;
     if (letter === this.target[this.typed.length]) this.correctAttempts += 1;
     this.attempts += 1;
     this.typed.push(letter);
 
     if (this.typed.length === this.target.length) {
-      const seconds = Math.max((now - this.startedAt) / 1000, 0.001);
-      const correct = this.typed.filter((value, index) => /^[a-z]$/.test(value) && value === this.target[index]).length;
-      this.result = {
-        correct,
-        seconds,
-        speed: correct * 60 / seconds,
-        accuracy: 100 * this.correctAttempts / this.attempts,
-      };
+      this.correctingEnd = this.correctionStart !== null &&
+        this.typed.slice(this.correctionStart).join('') !== this.target.slice(this.correctionStart);
+      if (!this.correctingEnd) this.finish(now);
     }
     return true;
+  }
+
+  finish(now = performance.now()) {
+    if (this.result || this.startedAt === null) return;
+    this.correctingEnd = false;
+    const seconds = Math.max((now - this.startedAt) / 1000, 0.001);
+    const correct = this.typed.filter((value, index) => /^[a-z]$/.test(value) && value === this.target[index]).length;
+    this.result = {
+      correct,
+      seconds,
+      speed: correct * 60 / seconds,
+      accuracy: 100 * this.correctAttempts / this.attempts,
+    };
   }
 
   backspace() {
